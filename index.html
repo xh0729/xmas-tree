@@ -6,11 +6,11 @@
 <title>Merry Christmas</title>
 <style>
   @font-face {
-    font-family: 'Great Vibes';
+    font-family: 'Allura';
     font-style: normal;
     font-weight: 400;
     font-display: swap;
-    src: url('great-vibes.woff2') format('woff2');
+    src: url('allura.woff2') format('woff2');
   }
   html, body {
     margin: 0;
@@ -428,7 +428,7 @@
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 
     // 大范围柔光（呼吸）
-    ctx.font = "italic 74px 'Great Vibes', 'Monotype Corsiva', 'Segoe Script', cursive";
+    ctx.font = "italic 74px 'Allura', 'Monotype Corsiva', 'Segoe Script', cursive";
     ctx.shadowColor = "rgba(165,212,255," + (0.7 * breathe).toFixed(3) + ")";
     ctx.shadowBlur = 40;
     ctx.fillStyle = "rgba(215,238,255,0.5)";
@@ -441,7 +441,7 @@
     ctx.fillText("Merry Christmas", 56, baseY);
 
     // 名字：同款手写体，拉开字距，更舒展
-    ctx.font = "italic 56px 'Great Vibes', 'Monotype Corsiva', 'Segoe Script', cursive";
+    ctx.font = "italic 56px 'Allura', 'Monotype Corsiva', 'Segoe Script', cursive";
     if ("letterSpacing" in ctx) ctx.letterSpacing = "2px";
     ctx.shadowColor = "rgba(195,228,255," + (0.8 * breathe).toFixed(3) + ")";
     ctx.shadowBlur = 18;
@@ -492,8 +492,8 @@
     var ready = Promise.resolve();
     if (document.fonts && document.fonts.load) {
       ready = Promise.all([
-        document.fonts.load('74px "Great Vibes"'),
-        document.fonts.load('56px "Great Vibes"')
+        document.fonts.load('74px "Allura"'),
+        document.fonts.load('56px "Allura"')
       ]).catch(function () {});
     }
     ready.then(function () { requestAnimationFrame(frame); });
