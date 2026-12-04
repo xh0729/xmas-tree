@@ -245,7 +245,12 @@
   // ================== 画布 ==================
   var canvas = document.getElementById("c");
   var ctx = canvas.getContext("2d", { alpha: false });
-  var image = ctx.createImageData(W, H);
+
+  // 粒子画在独立透明层上，背后的星空才能透出来
+  var particleCanvas = document.createElement("canvas");
+  particleCanvas.width = W; particleCanvas.height = H;
+  var pctx = particleCanvas.getContext("2d");
+  var image = pctx.createImageData(W, H);
   var buf32 = new Uint32Array(image.data.buffer);
 
   // 辉光用的低分辨率缓冲
@@ -269,7 +274,7 @@
 
   // ================== 粒子绘制 ==================
   function drawParticles(cosA, sinA) {
-    buf32.fill(0xFF000000);
+    buf32.fill(0);
     var halfW = W / 2, halfH = H / 2;
 
     for (var i = 0; i < total; i++) {
@@ -304,7 +309,70 @@
       }
     }
 
-    ctx.putImageData(image, 0, 0);
+    pctx.putImageData(image, 0, 0);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(particleCanvas, 0, 0);
+    ctx.restore();
+  }
+
+  // ================== 天空：远景星空 ==================
+  var bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, "#05070f");
+  bgGrad.addColorStop(0.42, "#03050b");
+  bgGrad.addColorStop(0.72, "#010208");
+  bgGrad.addColorStop(1, "#000000");
+
+  // 星星精灵（带柔光的大星）
+  var starSprite = (function () {
+    var S = 64, cv = document.createElement("canvas");
+    cv.width = cv.height = S;
+    var g = cv.getContext("2d");
+    var rg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    rg.addColorStop(0, "rgba(255,255,255,1)");
+    rg.addColorStop(0.18, "rgba(235,245,255,0.85)");
+    rg.addColorStop(0.45, "rgba(190,220,255,0.22)");
+    rg.addColorStop(1, "rgba(160,200,255,0)");
+    g.fillStyle = rg;
+    g.fillRect(0, 0, S, S);
+    return cv;
+  })();
+
+  var starField = [];
+  (function buildStars() {
+    for (var i = 0; i < 460; i++) {
+      starField.push({
+        x: Math.random() * W,
+        y: Math.pow(Math.random(), 1.25) * H * 0.76,
+        r: Math.pow(Math.random(), 2.4) * 1.7 + 0.35,
+        a: 0.22 + Math.random() * 0.62,
+        tw: Math.random() * TAU,
+        sp: 0.35 + Math.random() * 1.5,
+        warm: Math.random() < 0.18
+      });
+    }
+  })();
+
+  function drawStars(t) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var i = 0; i < starField.length; i++) {
+      var s = starField[i];
+      var a = s.a * (0.55 + 0.45 * Math.sin(t * s.sp + s.tw));
+      if (a <= 0.02) continue;
+
+      if (s.r > 1.5) {
+        var d = s.r * 5.2;
+        ctx.globalAlpha = a * 0.7;
+        ctx.drawImage(starSprite, s.x - d / 2, s.y - d / 2, d, d);
+      } else {
+        ctx.globalAlpha = a;
+        ctx.fillStyle = s.warm ? "#ffe9c9" : "#dceaff";
+        ctx.fillRect(s.x, s.y, s.r, s.r);
+      }
+    }
+    ctx.restore();
   }
 
   function applyBloom() {
@@ -329,39 +397,52 @@
   }
 
   // ================== 文字 ==================
-  function drawTitle() {
+  function drawTitle(t) {
     var baseY = Math.floor(H / 3) - 10;
-    var grad = ctx.createLinearGradient(0, baseY, 0, baseY + 150);
+    var breathe = 0.72 + 0.28 * Math.sin(t * 0.9);
+
+    // 文字区柔和压暗，保证白色字更清楚
+    var pad = ctx.createRadialGradient(250, baseY + 70, 20, 250, baseY + 70, 460);
+    pad.addColorStop(0, "rgba(2,4,10,0.55)");
+    pad.addColorStop(0.55, "rgba(2,4,10,0.28)");
+    pad.addColorStop(1, "rgba(2,4,10,0)");
+    ctx.save();
+    ctx.fillStyle = pad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    var grad = ctx.createLinearGradient(0, baseY, 0, baseY + 160);
     grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.75, "#e8f4ff");
-    grad.addColorStop(1, "#bcdcff");
+    grad.addColorStop(0.6, "#f2f9ff");
+    grad.addColorStop(1, "#c4e0ff");
 
     ctx.save();
     ctx.textBaseline = "top";
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 
-    // 先画一层大范围柔光
-    ctx.font = "italic 70px 'Monotype Corsiva', 'Segoe Script', 'Edwardian Script ITC', cursive";
-    ctx.shadowColor = "rgba(170,215,255,0.85)";
-    ctx.shadowBlur = 34;
-    ctx.fillStyle = "rgba(220,240,255,0.55)";
+    // 大范围柔光（呼吸）
+    ctx.font = "italic 74px 'Monotype Corsiva', 'Segoe Script', 'Edwardian Script ITC', cursive";
+    ctx.shadowColor = "rgba(165,212,255," + (0.7 * breathe).toFixed(3) + ")";
+    ctx.shadowBlur = 40;
+    ctx.fillStyle = "rgba(215,238,255,0.5)";
     ctx.fillText("Merry Christmas", 56, baseY);
 
     // 主体笔画
-    ctx.shadowColor = "rgba(210,235,255,0.9)";
-    ctx.shadowBlur = 14;
+    ctx.shadowColor = "rgba(215,238,255,0.92)";
+    ctx.shadowBlur = 12;
     ctx.fillStyle = grad;
     ctx.fillText("Merry Christmas", 56, baseY);
 
-    // 名字：中文手写行楷 + 斜切，气质贴近上面的英文手写体
-    ctx.font = "italic 52px 'Monotype Corsiva', '华文行楷', 'STXingkai', 'KaiTi', serif";
-    ctx.shadowColor = "rgba(180,220,255,0.75)";
-    ctx.shadowBlur = 16;
-    ctx.save();
-    ctx.translate(66, baseY + 108);
-    ctx.transform(1, 0, -0.13, 1, 0, 0);
-    ctx.fillStyle = "rgba(236,246,255,0.97)";
-    ctx.fillText("张钰晗", 0, 0);
-    ctx.restore();
+    // 名字：同款手写体，拉开字距，更舒展
+    ctx.font = "italic 56px 'Monotype Corsiva', 'Segoe Script', 'Edwardian Script ITC', cursive";
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "2px";
+    ctx.shadowColor = "rgba(195,228,255," + (0.8 * breathe).toFixed(3) + ")";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "rgba(244,250,255,0.97)";
+    ctx.fillText("Zhang Yu Han", 62, baseY + 116);
+    // 再叠一层，让笔画更饱满一点
+    ctx.fillText("Zhang Yu Han", 62.6, baseY + 116.4);
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 
     ctx.restore();
   }
@@ -378,12 +459,21 @@
 
     updateSnow(dt, clockT);
 
+    // 夜空底
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    drawStars(clockT);
+
     var cosA = Math.cos(angle), sinA = Math.sin(angle);
     drawParticles(cosA, sinA);
     applyBloom();
     applyVignette();
 
-    drawTitle();
+    drawTitle(clockT);
     drawSnow(ctx, clockT);
 
     angle += 0.27 * dt;
@@ -395,3 +485,4 @@
 </script>
 </body>
 </html>
+
