@@ -200,11 +200,11 @@
   function spawnFlake(f, initial) {
     f.x = rand(-40, W + 40);
     f.y = initial ? rand(-160, H) : rand(-120, -20);
-    f.r = rand(2.5, 9.0);
-    f.v = rand(18, 46);
+    f.r = rand(3.0, 11.0);
+    f.v = rand(14, 34);
     f.sway = rand(0.4, 1.4);
     f.phase = rand(0, TAU);
-    f.alpha = rand(0.35, 0.9);
+    f.alpha = rand(0.3, 0.95);
   }
   function initSnow(n) {
     flakes = [];
@@ -239,7 +239,7 @@
   genStarPoints();
   genHeartPoints();
   flakeSprite = makeFlakeSprite();
-  initSnow(70);
+  initSnow(100);
 
   var total = pos.length / 3;
   var PX = new Float32Array(total), PY = new Float32Array(total), PZ = new Float32Array(total);
@@ -348,7 +348,7 @@
 
   var starField = [];
   (function buildStars() {
-    for (var i = 0; i < 460; i++) {
+    for (var i = 0; i < 640; i++) {
       starField.push({
         x: Math.random() * W,
         y: Math.pow(Math.random(), 1.25) * H * 0.76,
@@ -356,7 +356,7 @@
         a: 0.22 + Math.random() * 0.62,
         tw: Math.random() * TAU,
         sp: 0.35 + Math.random() * 1.5,
-        warm: Math.random() < 0.18
+        warm: Math.random() < 0.25
       });
     }
   })();
@@ -384,13 +384,13 @@
 
   function applyBloom() {
     bloomCtx.clearRect(0, 0, BW, BH);
-    bloomCtx.filter = "blur(4px)";
+    bloomCtx.filter = "blur(5px)";
     bloomCtx.drawImage(canvas, 0, 0, BW, BH);
     bloomCtx.filter = "none";
 
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.42;
+    ctx.globalAlpha = 0.55;
     ctx.drawImage(bloomCanvas, 0, 0, W, H);
     ctx.restore();
   }
@@ -405,50 +405,70 @@
 
   // ================== 文字 ==================
   function drawTitle(t) {
-    var baseY = Math.floor(H / 3) - 10;
+    var baseY = Math.floor(H / 3) - 20;
     var breathe = 0.72 + 0.28 * Math.sin(t * 0.9);
 
     // 文字区柔和压暗，保证白色字更清楚
-    var pad = ctx.createRadialGradient(250, baseY + 70, 20, 250, baseY + 70, 460);
-    pad.addColorStop(0, "rgba(2,4,10,0.55)");
-    pad.addColorStop(0.55, "rgba(2,4,10,0.28)");
+    var pad = ctx.createRadialGradient(270, baseY + 80, 20, 270, baseY + 80, 540);
+    pad.addColorStop(0, "rgba(2,4,10,0.6)");
+    pad.addColorStop(0.55, "rgba(2,4,10,0.3)");
     pad.addColorStop(1, "rgba(2,4,10,0)");
     ctx.save();
     ctx.fillStyle = pad;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
-    var grad = ctx.createLinearGradient(0, baseY, 0, baseY + 160);
+    var grad = ctx.createLinearGradient(0, baseY, 0, baseY + 170);
     grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.6, "#f2f9ff");
-    grad.addColorStop(1, "#c4e0ff");
+    grad.addColorStop(0.55, "#f6f9ff");
+    grad.addColorStop(1, "#cfe6ff");
 
     ctx.save();
     ctx.textBaseline = "top";
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 
-    // 大范围柔光（呼吸）
-    ctx.font = "italic 74px 'Monotype Corsiva', 'Italianno', 'Segoe Script', cursive";
-    ctx.shadowColor = "rgba(165,212,255," + (0.7 * breathe).toFixed(3) + ")";
-    ctx.shadowBlur = 40;
-    ctx.fillStyle = "rgba(215,238,255,0.5)";
+    var titleFont = "italic 84px 'Monotype Corsiva', 'Italianno', 'Segoe Script', cursive";
+    var nameFont  = "italic 60px 'Monotype Corsiva', 'Italianno', 'Segoe Script', cursive";
+
+    // 外层大柔光（呼吸）
+    ctx.font = titleFont;
+    ctx.shadowColor = "rgba(150,200,255," + (0.85 * breathe).toFixed(3) + ")";
+    ctx.shadowBlur = 55;
+    ctx.fillStyle = "rgba(200,230,255,0.45)";
+    ctx.fillText("Merry Christmas", 56, baseY);
+
+    // 中层光晕
+    ctx.shadowColor = "rgba(200,230,255,0.9)";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "rgba(235,246,255,0.8)";
     ctx.fillText("Merry Christmas", 56, baseY);
 
     // 主体笔画
-    ctx.shadowColor = "rgba(215,238,255,0.92)";
-    ctx.shadowBlur = 12;
+    ctx.shadowColor = "rgba(255,255,255,0.95)";
+    ctx.shadowBlur = 8;
     ctx.fillStyle = grad;
     ctx.fillText("Merry Christmas", 56, baseY);
 
+    // 标题下方小装饰光点
+    var sparkX = 70, sparkY = baseY + 108;
+    var sp = 0.6 + 0.4 * Math.sin(t * 2.1);
+    ctx.shadowColor = "rgba(255,240,200," + (0.9 * sp).toFixed(3) + ")";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "rgba(255,248,225," + (0.95 * sp).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.arc(sparkX, sparkY, 3.2, 0, TAU);
+    ctx.fill();
+
     // 名字：同款手写体，拉开字距，更舒展
-    ctx.font = "italic 56px 'Monotype Corsiva', 'Italianno', 'Segoe Script', cursive";
-    if ("letterSpacing" in ctx) ctx.letterSpacing = "2px";
-    ctx.shadowColor = "rgba(195,228,255," + (0.8 * breathe).toFixed(3) + ")";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = "rgba(244,250,255,0.97)";
-    ctx.fillText("Zhang Yu Han", 62, baseY + 116);
+    var nameY = baseY + 124;
+    ctx.font = nameFont;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
+    ctx.shadowColor = "rgba(180,220,255," + (0.85 * breathe).toFixed(3) + ")";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "rgba(240,248,255,0.95)";
+    ctx.fillText("Zhang Yu Han", 62, nameY);
     // 再叠一层，让笔画更饱满一点
-    ctx.fillText("Zhang Yu Han", 62.6, baseY + 116.4);
+    ctx.fillText("Zhang Yu Han", 62.6, nameY + 0.4);
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 
     ctx.restore();
