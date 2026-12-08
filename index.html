@@ -204,7 +204,7 @@
     f.v = rand(14, 34);
     f.sway = rand(0.4, 1.4);
     f.phase = rand(0, TAU);
-    f.alpha = rand(0.3, 0.95);
+    f.alpha = rand(0.25, 0.8);
   }
   function initSnow(n) {
     flakes = [];
@@ -384,13 +384,13 @@
 
   function applyBloom() {
     bloomCtx.clearRect(0, 0, BW, BH);
-    bloomCtx.filter = "blur(5px)";
+    bloomCtx.filter = "blur(4px)";
     bloomCtx.drawImage(canvas, 0, 0, BW, BH);
     bloomCtx.filter = "none";
 
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.38;
     ctx.drawImage(bloomCanvas, 0, 0, W, H);
     ctx.restore();
   }
@@ -432,20 +432,20 @@
 
     // 外层大柔光（呼吸）
     ctx.font = titleFont;
-    ctx.shadowColor = "rgba(150,200,255," + (0.85 * breathe).toFixed(3) + ")";
-    ctx.shadowBlur = 55;
-    ctx.fillStyle = "rgba(200,230,255,0.45)";
+    ctx.shadowColor = "rgba(150,200,255," + (0.6 * breathe).toFixed(3) + ")";
+    ctx.shadowBlur = 38;
+    ctx.fillStyle = "rgba(200,230,255,0.32)";
     ctx.fillText("Merry Christmas", 56, baseY);
 
     // 中层光晕
-    ctx.shadowColor = "rgba(200,230,255,0.9)";
-    ctx.shadowBlur = 22;
-    ctx.fillStyle = "rgba(235,246,255,0.8)";
+    ctx.shadowColor = "rgba(200,230,255,0.7)";
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = "rgba(235,246,255,0.65)";
     ctx.fillText("Merry Christmas", 56, baseY);
 
     // 主体笔画
-    ctx.shadowColor = "rgba(255,255,255,0.95)";
-    ctx.shadowBlur = 8;
+    ctx.shadowColor = "rgba(255,255,255,0.8)";
+    ctx.shadowBlur = 6;
     ctx.fillStyle = grad;
     ctx.fillText("Merry Christmas", 56, baseY);
 
@@ -463,8 +463,8 @@
     var nameY = baseY + 124;
     ctx.font = nameFont;
     if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
-    ctx.shadowColor = "rgba(180,220,255," + (0.85 * breathe).toFixed(3) + ")";
-    ctx.shadowBlur = 22;
+    ctx.shadowColor = "rgba(180,220,255," + (0.6 * breathe).toFixed(3) + ")";
+    ctx.shadowBlur = 15;
     ctx.fillStyle = "rgba(240,248,255,0.95)";
     ctx.fillText("Zhang Yu Han", 62, nameY);
     // 再叠一层，让笔画更饱满一点
